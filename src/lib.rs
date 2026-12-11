@@ -325,12 +325,12 @@ pub fn detect_language_by_modeline(file_contents: &str) -> Result<Vec<DetectedLa
     let haystack = [header, footer].concat().join("\n");
 
     for regex in indexed::MODELINE_REGEXES.iter() {
-        let captures = regex
-            .captures(&haystack)
-            .map_err(|e| LinguistError::InvalidRegex {
+        let captures = indexed::ignore_backtrack_limit(regex.captures(&haystack)).map_err(|e| {
+            LinguistError::InvalidRegex {
                 pattern: regex.as_str().to_string(),
                 error: e.to_string(),
-            })?;
+            }
+        })?;
         let Some(mode) = captures.and_then(|c| c.get(1)) else {
             continue;
         };

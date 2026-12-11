@@ -156,3 +156,14 @@ mod test_detection_by_modeline {
         assert_detects_none("flex: ft=ruby\n");
     }
 }
+
+#[test]
+fn long_line_without_modeline() {
+    // Searching a long line can exceed the regex engine's backtracking limit.
+    let content = "[".repeat(200_000) + &"]".repeat(200_000);
+    assert!(
+        linguist::detect_language_by_modeline(&content)
+            .unwrap()
+            .is_empty()
+    );
+}

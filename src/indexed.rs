@@ -190,3 +190,18 @@ pub static HEURISTIC_REGEXES: LazyLock<HashMap<&'static str, OnceLock<Result<Reg
 
         index
     });
+
+/// Treats a search that exceeds the regex engine's backtracking limit as finding nothing.
+/// The limit counts steps across the whole search, so it can be reached on any long input
+/// (such as a minified file on one line), and upstream linguist likewise gives up on a regex
+/// that times out rather than failing detection.
+pub fn ignore_backtrack_limit<T: Default>(
+    result: std::result::Result<T, fancy_regex::Error>,
+) -> std::result::Result<T, fancy_regex::Error> {
+    match result {
+        Err(fancy_regex::Error::RuntimeError(
+            fancy_regex::RuntimeError::BacktrackLimitExceeded,
+        )) => Ok(T::default()),
+        result => result,
+    }
+}

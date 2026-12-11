@@ -100,13 +100,12 @@ pub fn matches_pattern(patterns: &[String], content: &str) -> Result<bool> {
             }
         };
 
-        if regex
-            .is_match(content)
-            .map_err(|e| LinguistError::InvalidRegex {
+        if indexed::ignore_backtrack_limit(regex.is_match(content)).map_err(|e| {
+            LinguistError::InvalidRegex {
                 pattern: pattern.clone(),
                 error: e.to_string(),
-            })?
-        {
+            }
+        })? {
             return Ok(true);
         }
     }
