@@ -16,6 +16,7 @@
 //!
 //! All language data is embedded at compile-time for zero-cost lookups.
 
+mod defaults;
 pub mod definitions;
 pub mod error;
 pub(crate) mod indexed;
@@ -55,6 +56,9 @@ pub struct DetectedLanguage {
 /// 4. **Extension**: narrows the remaining candidates.
 /// 5. **Heuristics** (needs content): disambiguates when candidates remain ambiguous.
 ///
+/// If several candidates are still left, they are sorted by a built-in list of default
+/// languages, so that the first is the best guess. Upstream uses a classifier instead.
+///
 /// Detection stops as soon as a single language remains. A step that finds nothing leaves
 /// the candidates from earlier steps in place.
 ///
@@ -68,7 +72,7 @@ pub struct DetectedLanguage {
 ///
 /// A Result containing a vector of DetectedLanguage:
 /// - one language when detection is conclusive,
-/// - several when the file is still ambiguous (the remaining candidates),
+/// - several when the file is still ambiguous (the remaining candidates, likeliest first),
 /// - none when the language is unknown.
 ///
 /// # Examples
@@ -83,6 +87,7 @@ pub struct DetectedLanguage {
 /// // `.rs` is shared with RenderScript and XML: without content, all are returned
 /// let langs = detect_language("src/main.rs", None)?;
 /// assert!(langs.len() > 1);
+/// assert_eq!(langs[0].name, "Rust"); // The likeliest comes first
 /// let langs = detect_language("src/main.rs", Some("fn main() {}\n"))?;
 /// assert_eq!(langs[0].name, "Rust");
 ///
@@ -126,7 +131,7 @@ pub fn detect_language<P: AsRef<Path>>(
         return Ok(candidates);
     }
 
-    let candidates = narrow_candidates(candidates, detect_language_by_extension(path)?);
+    let mut candidates = narrow_candidates(candidates, detect_language_by_extension(path)?);
     if candidates.len() <= 1 {
         return Ok(candidates);
     }
@@ -138,6 +143,7 @@ pub fn detect_language<P: AsRef<Path>>(
         }
     }
 
+    defaults::sort_by_default(&mut candidates);
     Ok(candidates)
 }
 

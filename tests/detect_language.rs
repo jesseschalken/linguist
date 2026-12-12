@@ -64,6 +64,43 @@ mod test_detect_language {
     }
 
     #[test]
+    fn ambiguous_candidates_are_sorted_by_default_languages() {
+        // Listed languages come first, and the rest keep their order.
+        let expected = ["Rust", "RenderScript", "XML"];
+        assert_eq!(detected_names("a.rs", None), expected);
+        assert_eq!(detected_names("a.rs", Some("")), expected);
+        assert_eq!(detected_names("a.rs", Some("// hello\n")), expected);
+        assert_eq!(detected_names("a.rs", Some("struct A;\n")), expected);
+        // Several listed languages are in the order of the list.
+        assert_eq!(detected_names("a.h", None), ["C", "C++", "Objective-C"]);
+        assert_eq!(detected_names("a.php", Some("hello\n")), ["PHP", "Hack"]);
+        assert_eq!(
+            detected_names("a.sol", Some("// hello\n")),
+            ["Solidity", "Gerber Image"]
+        );
+        assert_eq!(detected_names(".eslintrc", None)[0], "JSON with Comments");
+        for (filename, expected) in [
+            ("a.gs", "JavaScript"),
+            ("a.inc", "C++"),
+            ("a.m", "Objective-C"),
+            ("a.md", "Markdown"),
+            ("a.nb", "Wolfram Language"),
+            ("a.re", "Reason"),
+            ("a.sc", "Scala"),
+            ("a.scd", "SuperCollider"),
+            ("a.yml", "YAML"),
+        ] {
+            assert_eq!(detected_names(filename, None)[0], expected, "{filename}");
+        }
+    }
+
+    #[test]
+    fn heuristics_take_precedence_over_default_languages() {
+        assert_detects_only("a.rs", Some("#pragma version(1)\n"), "RenderScript");
+        assert_detects_only("a.php", Some("<?hh\n"), "Hack");
+    }
+
+    #[test]
     fn modeline_overrides_extension() {
         assert_detects_only("notes.txt", Some("# vim: ft=ruby\n"), "Ruby");
         assert_detects_only("Makefile", Some("# -*- mode: python -*-\n"), "Python");

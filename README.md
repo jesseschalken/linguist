@@ -21,6 +21,8 @@ A Rust library for programming language detection, inspired by [GitHub Linguist]
 `detect_language` runs modeline, filename, shebang, extension and heuristic detection in turn,
 stopping as soon as one language remains. It returns one language when detection is
 conclusive, several candidates when the file is still ambiguous, and none when it's unknown.
+Several candidates are sorted by a built-in list of default languages, so the first is the
+best guess.
 
 ```rust
 use linguist::detect_language;
